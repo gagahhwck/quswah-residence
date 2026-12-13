@@ -1,0 +1,184 @@
+// Aplikasi perumahan: kas, mading, CCTV. Database: MySQL.
+// Format Prisma 7: URL database ditaruh di prisma.config.ts.
+// Semua nominal dalam rupiah (bilangan bulat).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  nama        String       @unique // super_admin, admin, bendahara, warga
+  permissions Permission[]
+  users       User[]
+}
+
+model Permission {
+  id    Int    @id @default(autoincrement())
+  kode  String @unique // mis. pengeluaran.tambah
+  roles Role[]
+}
+
+model Rumah {
+  id         Int          @id @default(autoincrement())
+  nomor      String       @unique
+  aktif      Boolean      @default(true)
+  mulaiIuran DateTime     @db.Date
+  users      User[]
+  pembayaran Pembayaran[]
+  iuran      Iuran[]
+}
+
+model User {
+  id           Int     @id @default(autoincrement())
+  nama         String
+  noWa         String  @unique // dipakai untuk login
+  passwordHash String
+  aktif        Boolean @default(true)
+  roleId       Int
+  role         Role    @relation(fields: [roleId], references: [id])
+  rumahId      Int?
+  rumah        Rumah?  @relation(fields: [rumahId], references: [id])
+
+  pembayaranDibuat       Pembayaran[]    @relation("pembuat")
+  pembayaranDiverifikasi Pembayaran[]    @relation("verifikator")
+  pemasukanLain          PemasukanLain[]
+  pengeluaran            Pengeluaran[]
+  pengumuman             Pengumuman[]
+}
+
+model Tarif {
+  id           Int      @id @default(autoincrement())
+  berlakuMulai DateTime @unique @db.Date // selalu tanggal 1
+  nominal      Int // per bulan
+}
+
+enum MetodeBayar {
+  TUNAI
+  TRANSFER
+  QRIS
+  GATEWAY
+}
+
+enum StatusBayar {
+  MENUNGGU
+  TERVERIFIKASI
+  DITOLAK
+  DIBATALKAN
+}
+
+model Pembayaran {
+  id             Int         @id @default(autoincrement())
+  rumahId        Int
+  rumah          Rumah       @relation(fields: [rumahId], references: [id])
+  bulanMulai     DateTime    @db.Date
+  jumlahBulan    Int
+  nominal        Int
+  metode         MetodeBayar
+  status         StatusBayar @default(MENUNGGU)
+  buktiUrl       String?
+  buktiAssetId   String?
+  buktiFormat    String?     @db.VarChar(20)
+  catatan        String? @db.Text
+  dibuatOlehId   Int
+  dibuatOleh     User        @relation("pembuat", fields: [dibuatOlehId], references: [id])
+  verifikatorId  Int?
+  verifikator    User?       @relation("verifikator", fields: [verifikatorId], references: [id])
+  diverifikasiAt DateTime?
+  createdAt      DateTime    @default(now())
+  iuran          Iuran[]
+}
+
+// Satu baris = satu bulan LUNAS. Dibuat saat pembayaran diverifikasi,
+// dihapus kalau pembayarannya dibatalkan (riwayat tetap ada di Pembayaran).
+model Iuran {
+  id           Int        @id @default(autoincrement())
+  rumahId      Int
+  rumah        Rumah      @relation(fields: [rumahId], references: [id])
+  periode      DateTime   @db.Date
+  nominal      Int // tarif terkunci
+  pembayaranId Int
+  pembayaran   Pembayaran @relation(fields: [pembayaranId], references: [id])
+
+  @@unique([rumahId, periode]) // cegah bayar ganda
+}
+
+// Saldo awal, donasi, dan pemasukan di luar iuran
+model PemasukanLain {
+  id           Int       @id @default(autoincrement())
+  tanggal      DateTime  @db.Date
+  nominal      Int
+  keterangan   String @db.Text
+  dicatatId    Int
+  dicatat      User      @relation(fields: [dicatatId], references: [id])
+  dibatalkanAt DateTime?
+}
+
+model Pengeluaran {
+  id           Int       @id @default(autoincrement())
+  tanggal      DateTime  @db.Date
+  kategori     String // kerja bakti, CCTV, lampu, dll.
+  nominal      Int
+  keterangan   String @db.Text
+  notaUrl      String?
+  dicatatId    Int
+  dicatat      User      @relation(fields: [dicatatId], references: [id])
+  dibatalkanAt DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+enum JenisPengumuman {
+  INFO
+  KEGIATAN
+}
+
+model Pengumuman {
+  id         Int             @id @default(autoincrement())
+  judul      String
+  isi        String @db.Text
+  jenis      JenisPengumuman @default(INFO)
+  mulai      DateTime? // untuk kalender
+  selesai    DateTime?
+  publik     Boolean         @default(false) // tampil di homepage tanpa login
+  penulisId  Int
+  penulis    User            @relation(fields: [penulisId], references: [id])
+  createdAt  DateTime        @default(now())
+  galeri     Galeri[]
+}
+
+model Kamera {
+  id         Int     @id @default(autoincrement())
+  nama       String
+  streamNama String  @unique // nama stream di go2rtc; password kamera jangan di sini
+  aktif      Boolean @default(true)
+}
+
+model Galeri {
+  id           Int         @id @default(autoincrement())
+  fotoUrl      String
+  keterangan   String? @db.Text
+  pengumumanId Int?
+  pengumuman   Pengumuman? @relation(fields: [pengumumanId], references: [id])
+  createdAt    DateTime    @default(now())
+}
+
+// Isi halaman Home dan About
+model Halaman {
+  slug  String @id // home, about
+  judul String
+  isi   String @db.Text
+}
+
+model ProfilSitus {
+  id        Int      @id @default(1)
+  nama      String   @default("Quswah Residence")
+  deskripsi String   @default("Portal informasi warga")
+  logoUrl   String?  @db.VarChar(2048)
+  logoAssetId String?
+  updatedAt DateTime @updatedAt
+}
