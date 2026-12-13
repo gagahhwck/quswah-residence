@@ -16,7 +16,7 @@ Portal informasi dan pengelolaan kas untuk warga lingkungan perumahan. Aplikasi 
 - Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4.
 - MySQL melalui Prisma ORM 7 dan driver adapter MariaDB.
 - Session JWT dengan cookie HTTP-only.
-- Cloudinary untuk upload logo dan bukti pembayaran privat (opsional).
+- Cloudinary untuk upload logo, galeri, dan bukti pembayaran privat (opsional).
 
 ## Menjalankan secara lokal
 
@@ -70,11 +70,11 @@ Semua nilai rahasia dan alamat database harus berada di `.env` lokal atau secret
 | `DATABASE_URL` | Ya | Connection string MySQL/MariaDB. |
 | `SESSION_SECRET` | Ya | Kunci penandatanganan JWT session; gunakan nilai acak dan rahasia. |
 | `SEED_PASSWORD` | Kondisional | Password awal Super Admin; hanya dibutuhkan jika akun awal belum ada. |
-| `CLOUDINARY_CLOUD_NAME` | Untuk upload logo/bukti | Nama cloud Cloudinary. |
-| `CLOUDINARY_API_KEY` | Untuk upload logo/bukti | API key Cloudinary. |
-| `CLOUDINARY_API_SECRET` | Untuk upload logo/bukti | API secret Cloudinary; jangan gunakan prefix `NEXT_PUBLIC_`. |
+| `CLOUDINARY_CLOUD_NAME` | Untuk upload logo/galeri/bukti | Nama cloud Cloudinary. |
+| `CLOUDINARY_API_KEY` | Untuk upload logo/galeri/bukti | API key Cloudinary. |
+| `CLOUDINARY_API_SECRET` | Untuk upload logo/galeri/bukti | API secret Cloudinary; jangan gunakan prefix `NEXT_PUBLIC_`. |
 
-Logo juga bisa diatur dengan URL HTTP/HTTPS tanpa Cloudinary. Upload logo menerima JPG, PNG, atau WebP hingga 2 MB. Galeri memakai URL gambar, bukan upload file ke Cloudinary. Kredensial Cloudinary didapat dari dashboard akun dan harus disimpan di `.env` lokal atau secret manager deployment, bukan dikirim lewat chat atau ditaruh di kode.
+Logo juga bisa diatur dengan URL HTTP/HTTPS tanpa Cloudinary. Upload logo dan galeri menerima JPG, PNG, atau WebP hingga 2 MB. Setiap instance aplikasi membatasi pool MariaDB menjadi 3 koneksi; sesuaikan batas ini dengan kapasitas database dan jumlah instance deployment. Kredensial Cloudinary didapat dari dashboard akun dan harus disimpan di `.env` lokal atau secret manager deployment, bukan dikirim lewat chat atau ditaruh di kode.
 
 ## Peta halaman
 
@@ -144,12 +144,12 @@ Role bawaan terlindungi dari penghapusan. Pengelola non-Super Admin yang memilik
 - Pemasukan/pengeluaran dibatalkan dengan mengisi `dibatalkanAt`, bukan menghapus baris. Transaksi batal tidak dihitung ke saldo, tetapi tetap dapat dilihat untuk audit.
 - Bukti pembayaran transfer/QRIS wajib diunggah; bukti tunai opsional. Bukti menerima JPG, PNG, atau WebP hingga 2 MB, disimpan sebagai aset Cloudinary `authenticated`, dan hanya dapat diambil melalui endpoint yang memeriksa permission verifikasi pembayaran.
 - Setelah pembayaran diverifikasi, warga satu rumah dan pengurus berizin dapat membuka kwitansi otomatis. Tombol cetak browser dapat digunakan untuk mencetak atau menyimpan kwitansi sebagai PDF.
-- Aset logo yang diunggah ke Cloudinary dilacak berdasarkan public ID dan dihapus saat logo diganti atau dihapus. URL gambar galeri tidak otomatis dihapus karena bisa berasal dari layanan atau akun Cloudinary lain. Bukti pembayaran tetap disimpan jika pengajuan ditolak/dibatalkan agar riwayat audit tidak hilang.
+- Aset logo yang diunggah ke Cloudinary dilacak berdasarkan public ID dan dihapus saat logo diganti atau dihapus. Foto galeri yang diunggah aplikasi dilacak berdasarkan immutable asset ID dan dihapus saat diganti atau record dihapus; URL eksternal tidak dihapus. Bukti pembayaran tetap disimpan jika pengajuan ditolak/dibatalkan agar riwayat audit tidak hilang.
 - Perubahan model database dilakukan di `prisma/schema.prisma` dan harus disertai migration SQL baru. Jangan mengedit migration yang sudah diterapkan.
 
 ## Galeri dan gambar Google Drive
 
-Form galeri menerima URL HTTP/HTTPS. Link berbagi file gambar Google Drive seperti `/file/d/FILE_ID/view` diubah menjadi URL tampilan gambar saat disimpan. File harus dapat diakses oleh **Siapa saja yang memiliki link**; link folder tidak didukung. Penyajian gambar Drive bergantung pada kebijakan dan kuota Google, jadi URL hosting gambar publik yang stabil lebih disarankan untuk penggunaan jangka panjang.
+Form galeri menerima upload ke Cloudinary atau URL HTTP/HTTPS. Upload menerima JPG, PNG, atau WebP hingga 2 MB. Aset yang diunggah lewat aplikasi dilacak memakai immutable asset ID dan dihapus saat gambar diganti atau record galeri dihapus; URL eksternal (termasuk URL Cloudinary yang ditempel manual) tidak disentuh. Link berbagi file gambar Google Drive seperti `/file/d/FILE_ID/view` diubah menjadi URL tampilan gambar saat disimpan. File harus dapat diakses oleh **Siapa saja yang memiliki link**; link folder tidak didukung. Penyajian gambar Drive bergantung pada kebijakan dan kuota Google, jadi URL hosting gambar publik yang stabil lebih disarankan untuk penggunaan jangka panjang.
 
 ## Alur perubahan database
 

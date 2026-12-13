@@ -25,3 +25,19 @@ export async function deleteCloudinaryImage(
     throw new Error("Cloudinary tidak berhasil menghapus aset gambar.");
   }
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export async function deleteCloudinaryAsset(assetId: string) {
+  const response = await getCloudinaryClient().api.delete_resources_by_asset_ids(
+    [assetId],
+    { invalidate: true },
+  );
+  const deleted = isRecord(response) ? response.deleted : null;
+  const result = isRecord(deleted) ? deleted[assetId] : null;
+  if (result !== "deleted" && result !== "not_found" && result !== "not found") {
+    throw new Error("Cloudinary tidak berhasil menghapus aset gambar.");
+  }
+}

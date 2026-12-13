@@ -26,9 +26,14 @@ async function Isi() {
         <h2 className="font-serif text-xl font-semibold text-[#244b3d]">Tambah foto</h2>
         <form action={tambahFoto} className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm font-semibold text-[#354b3e] md:col-span-2">
-            URL gambar atau link berbagi Google Drive
-            <input name="fotoUrl" type="url" required maxLength={191} placeholder="https://drive.google.com/file/d/..." className="rounded-xl border border-[#e1e4dc] bg-[#fbfaf6] p-3 font-normal" />
-            <span className="text-xs font-normal text-[#899187]">Pastikan akses file Drive diatur ke “Siapa saja yang memiliki link”.</span>
+            Upload foto ke Cloudinary (opsional)
+            <input name="fotoFile" type="file" accept="image/jpeg,image/png,image/webp" className="rounded-xl border border-[#e1e4dc] bg-[#fbfaf6] p-3 font-normal" />
+            <span className="text-xs font-normal text-[#899187]">JPG, PNG, atau WebP maksimal 2 MB. Jika diunggah, file ini digunakan sebagai foto galeri.</span>
+          </label>
+          <label className="grid gap-2 text-sm font-semibold text-[#354b3e] md:col-span-2">
+            Atau URL gambar / link berbagi Google Drive
+            <input name="fotoUrl" type="url" maxLength={191} placeholder="https://drive.google.com/file/d/..." className="rounded-xl border border-[#e1e4dc] bg-[#fbfaf6] p-3 font-normal" />
+            <span className="text-xs font-normal text-[#899187]">Isi URL jika tidak mengunggah file. Pastikan akses file Drive diatur ke “Siapa saja yang memiliki link”.</span>
           </label>
           <label className="grid gap-2 text-sm font-semibold text-[#354b3e]">
             Keterangan
@@ -55,8 +60,14 @@ async function Isi() {
               <form action={ubahFoto} className="grid gap-4 p-5">
                 <input type="hidden" name="id" value={photo.id} />
                 <label className="grid gap-2 text-sm font-semibold text-[#354b3e]">
+                  Upload foto pengganti (opsional)
+                  <input name="fotoFile" type="file" accept="image/jpeg,image/png,image/webp" className="rounded-xl border border-[#e1e4dc] bg-[#fbfaf6] p-3 font-normal" />
+                  <span className="text-xs font-normal text-[#899187]">JPG, PNG, atau WebP maksimal 2 MB. Kosongkan jika tidak ingin mengganti foto dengan file baru.</span>
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-[#354b3e]">
                   URL foto
                   <input name="fotoUrl" type="url" required defaultValue={photo.fotoUrl} className="rounded-xl border border-[#e1e4dc] bg-[#fbfaf6] p-3 font-normal" />
+                  <span className="text-xs font-normal text-[#899187]">Jika mengunggah file pengganti, URL ini diabaikan. Untuk Google Drive gunakan link berbagi file gambar.</span>
                 </label>
                 <label className="grid gap-2 text-sm font-semibold text-[#354b3e]">
                   Keterangan

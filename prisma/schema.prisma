@@ -161,6 +161,7 @@ model Kamera {
 model Galeri {
   id           Int         @id @default(autoincrement())
   fotoUrl      String
+  assetId      String?     @db.VarChar(191)
   keterangan   String? @db.Text
   pengumumanId Int?
   pengumuman   Pengumuman? @relation(fields: [pengumumanId], references: [id])

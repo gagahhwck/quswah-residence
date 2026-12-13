@@ -1,0 +1,2 @@
+ALTER TABLE `Galeri`
+    ADD COLUMN `assetId` VARCHAR(191) NULL;
